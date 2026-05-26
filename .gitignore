@@ -1,0 +1,32 @@
+target/
+.mvn/
+mvnw
+mvnw.cmd
+HELP.md
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.settings/
+.project
+.classpath
+nbproject/private/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# Logs
+*.log
+logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local secrets
+application-local.properties
+application-secret.properties
+.env

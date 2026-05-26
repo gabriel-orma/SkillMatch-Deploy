@@ -1,0 +1,715 @@
+{
+  "info": {
+    "_postman_id": "d392aa3d-d2d7-4220-94ba-4e398d8a1add",
+    "name": "SkillMatch API",
+    "description": "End-to-end Postman collection for the SkillMatch backend.\n\n## How to use\n1. Make sure the backend is running at `{{base_url}}` (default `http://localhost:8080`).\n2. Run the requests in order from top to bottom **the first time** — most requests save IDs/tokens to collection variables that later requests reuse.\n3. The two folders **Auth - Company** and **Auth - User** populate `company_token` and `user_token` automatically. The rest of the requests pick the right token via their folder-level Authorization setting, so you don't need to copy/paste anything.\n\n## Variables\n- `base_url` — server URL (default `http://localhost:8080`)\n- `company_token` / `company_id` — set after Company register or login\n- `user_token` / `user_id` — set after User register or login\n- `job_offer_id` — set after creating a job offer\n- `assessment_id` — set after creating an assessment\n- `question_id_1`, `question_id_2` — set after adding questions\n- `attempt_id` — set after a student submits an attempt\n\n## Roles\nThe API has two roles:\n- **ROLE_COMPANY** — creates job offers, creates assessments + questions, views candidate rankings, sends notification emails.\n- **ROLE_USER** — student. Applies to offers, views and submits assessments.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "53496463",
+    "_collection_link": "https://go.postman.co/collection/53496463-d392aa3d-d2d7-4220-94ba-4e398d8a1add?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Public",
+      "item": [
+        {
+          "name": "GET /api/v1/job-offers (public list - empty before seeding)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/job-offers?page=0&size=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "job-offers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Public catalogue of job offers. Anyone can hit this — no token required."
+          },
+          "response": []
+        }
+      ],
+      "description": "Anonymous endpoints. No auth needed."
+    },
+    {
+      "name": "Auth - Company",
+      "item": [
+        {
+          "name": "POST /auth/register/company",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('company_token', json.token);",
+                  "    pm.collectionVariables.set('company_id',   String(json.id));",
+                  "    pm.test('Token saved', () => pm.expect(json.token).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Acme Corp\",\n  \"email\": \"recruiter@acme.com\",\n  \"password\": \"Acme12345!\",\n  \"description\": \"A leading software company hiring junior backend engineers.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register/company",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register",
+                "company"
+              ]
+            },
+            "description": "Registers a Company. Returns `{token, id, role}`. Pre-fills `company_token` and `company_id`. Returns **409 Conflict** if the email is already used."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (company)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('company_token', json.token);",
+                  "    pm.collectionVariables.set('company_id',   String(json.id));",
+                  "    pm.test('Token saved', () => pm.expect(json.token).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"recruiter@acme.com\",\n  \"password\": \"Acme12345!\",\n  \"accountType\": \"COMPANY\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as Company. Use this after the first run instead of registering again.\n\n- **200 OK** on success\n- **401 Unauthorized** on bad credentials"
+          },
+          "response": []
+        }
+      ],
+      "description": "Register and/or login a Company. Both endpoints save `company_token` and `company_id` to collection variables."
+    },
+    {
+      "name": "2. Auth - User",
+      "item": [
+        {
+          "name": "POST /auth/register/user",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201 || pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('user_token', json.token);",
+                  "    pm.collectionVariables.set('user_id',   String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Maria\",\n  \"lastName\": \"Garcia\",\n  \"email\": \"maria.garcia@uni.edu\",\n  \"password\": \"Maria123!\",\n  \"githubUser\": \"mariagarcia\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/register/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "register",
+                "user"
+              ]
+            },
+            "description": "Registers a student. Returns `{token, id, role: ROLE_USER}`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /auth/login (user)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('user_token', json.token);",
+                  "    pm.collectionVariables.set('user_id',   String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"maria.garcia@uni.edu\",\n  \"password\": \"Maria123!\",\n  \"accountType\": \"USER\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Logs in as a student."
+          },
+          "response": []
+        }
+      ],
+      "description": "Register and/or login a Student. Saves `user_token` and `user_id`."
+    },
+    {
+      "name": "3. Company Focused",
+      "item": [
+        {
+          "name": "POST /job-offers (create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('job_offer_id', String(json.id));",
+                  "}"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Junior Backend Engineer\",\n  \"description\": \"We need a Java/Spring Boot junior dev.\",\n  \"salary\": 2500.00,\n  \"requirements\": \"Java 17, Spring Boot, JPA, basic SQL.\",\n  \"vacancies\": 3,\n  \"assessmentDate\": \"2030-12-01T10:00:00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/job-offers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "job-offers"
+              ]
+            },
+            "description": "**ROLE_COMPANY** creates a new job offer. Saves `job_offer_id`.\n\n- **201 Created** on success\n- **400 Bad Request** if `assessmentDate` is not in the future or other validation fails"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /assessments (create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const json = pm.response.json();",
+                  "    pm.collectionVariables.set('assessment_id', String(json.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Backend Java Assessment\",\n  \"type\": \"CODING\",\n  \"visibility\": \"PRIVATE\",\n  \"jobOfferId\": {{job_offer_id}}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/assessments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments"
+              ]
+            },
+            "description": "Creates an assessment linked to the offer just created. Saves `assessment_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /assessments/{id}/questions (add question 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('question_id_1', String(pm.response.json().id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statement\": \"Implement a Java method that reverses a linked list in-place. Provide the code and a brief explanation.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/assessments/{{assessment_id}}/questions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "{{assessment_id}}",
+                "questions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "POST /assessments/{id}/questions (add question 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('question_id_2', String(pm.response.json().id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statement\": \"Explain the difference between FetchType.LAZY and FetchType.EAGER in JPA. When would you use each?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/assessments/{{assessment_id}}/questions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "{{assessment_id}}",
+                "questions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "GET /job-offers/{id}/applications (list candidates)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/job-offers/{{job_offer_id}}/applications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "job-offers",
+                "{{job_offer_id}}",
+                "applications"
+              ]
+            },
+            "description": "Lists every student who has applied to this offer.\n\n- **403 Forbidden** if the offer doesn't belong to the calling company."
+          },
+          "response": []
+        },
+        {
+          "name": "GET /job-offers/{id}/attempts (ranked results)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/job-offers/{{job_offer_id}}/attempts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "job-offers",
+                "{{job_offer_id}}",
+                "attempts"
+              ]
+            },
+            "description": "Lists every assessment attempt for this offer, **sorted by AI score descending**. Run this **after** the student submits an attempt (and wait a few seconds for the async Gemini call to finish)."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /company/assessments/{id}/notify-user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userEmail\": \"maria.garcia@uni.edu\",\n  \"message\": \"¡Felicitaciones! Pasaste a la siguiente etapa del proceso. Te contactaremos para una entrevista técnica.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/company/assessments/{{assessment_id}}/notify-user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "company",
+                "assessments",
+                "{{assessment_id}}",
+                "notify-user"
+              ]
+            },
+            "description": "Sends an HTML email to a specific candidate that took this assessment. Requires SMTP credentials configured in `application.properties`."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /company/assessments/{id}/notify-top",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"limit\": 3,\n  \"message\": \"¡Felicitaciones! Estás entre los mejores candidatos para esta posición. Te contactaremos pronto.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/company/assessments/{{assessment_id}}/notify-top",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "company",
+                "assessments",
+                "{{assessment_id}}",
+                "notify-top"
+              ]
+            },
+            "description": "Sends an HTML email to the **top N** candidates of this assessment, ranked by score."
+          },
+          "response": []
+        }
+      ],
+      "description": "All requests in this folder authenticate as the **Company** (uses `company_token`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{company_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "4. User Focused",
+      "item": [
+        {
+          "name": "GET /job-offers/{id} (browse a single offer)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/job-offers/{{job_offer_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "job-offers",
+                "{{job_offer_id}}"
+              ]
+            },
+            "description": "Public endpoint, but works with a user token too."
+          },
+          "response": []
+        },
+        {
+          "name": "POST /applications (apply)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"jobOfferId\": {{job_offer_id}}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/applications",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "applications"
+              ]
+            },
+            "description": "Student applies to the job offer.\n\n- **201 Created** on success\n- **409 Conflict** if already applied\n- **400 Bad Request** if vacancies are full"
+          },
+          "response": []
+        },
+        {
+          "name": "GET /assessments/{id} (see assessment + questions)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/assessments/{{assessment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "{{assessment_id}}"
+              ]
+            },
+            "description": "Student loads the assessment + its questions. Allowed **only** if they have applied to the linked job offer.\n\n- **400 Bad Request** if the student hasn't applied yet"
+          },
+          "response": []
+        },
+        {
+          "name": "POST /assessments/{id}/attempts (submit answers)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('attempt_id', String(pm.response.json().id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"answers\": [\n    {\n      \"questionId\": {{question_id_1}},\n      \"responseText\": \"public Node reverse(Node head) {\\n    Node prev = null, curr = head;\\n    while (curr != null) {\\n        Node next = curr.next;\\n        curr.next = prev;\\n        prev = curr;\\n        curr = next;\\n    }\\n    return prev;\\n}\\nExplanation: iterate the list once, flipping each node's next pointer to the previous node. O(n) time, O(1) extra space.\"\n    },\n    {\n      \"questionId\": {{question_id_2}},\n      \"responseText\": \"LAZY loads the related entity only when accessed (default for @OneToMany / @ManyToMany). EAGER loads it together with the parent (default for @ManyToOne / @OneToOne). Use LAZY by default to avoid the N+1 problem; use EAGER only for small, always-used associations.\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/assessments/{{assessment_id}}/attempts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "assessments",
+                "{{assessment_id}}",
+                "attempts"
+              ]
+            },
+            "description": "Student submits answers. The response returns immediately with `status: PENDING_AI_EVALUATION`. The Gemini call runs **asynchronously** — wait a few seconds and re-check via the company's `GET /job-offers/{id}/attempts` endpoint to see the final score.\n\n- **201 Created** on success\n- **400 Bad Request** if not applied / already submitted"
+          },
+          "response": []
+        }
+      ],
+      "description": "All requests in this folder authenticate as the **Student** (uses `user_token`).",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{user_token}}",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "company_token",
+      "value": ""
+    },
+    {
+      "key": "company_id",
+      "value": ""
+    },
+    {
+      "key": "user_token",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": ""
+    },
+    {
+      "key": "job_offer_id",
+      "value": ""
+    },
+    {
+      "key": "assessment_id",
+      "value": ""
+    },
+    {
+      "key": "question_id_1",
+      "value": ""
+    },
+    {
+      "key": "question_id_2",
+      "value": ""
+    },
+    {
+      "key": "attempt_id",
+      "value": ""
+    }
+  ]
+}
